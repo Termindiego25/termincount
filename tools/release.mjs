@@ -8,7 +8,7 @@ const pkg = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
 const allowed = new Set(['--push', '--check', '--database']);
 const args = process.argv.slice(2);
 if (args.some((arg) => !allowed.has(arg)) || new Set(args).size !== args.length || (args.includes('--push') && args.includes('--check'))) {
-	throw new Error('Usage: npm run release -- [--database] [--check|--push]');
+	throw new Error('Usage: node tools/release.mjs [--database] [--check|--push]');
 }
 const database = args.includes('--database');
 const databaseDockerfile = await readFile(path.join(root, 'deploy/postgres/Dockerfile'), 'utf8');

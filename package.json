@@ -1,13 +1,13 @@
 {
   "name": "termincount",
-  "version": "1.6.3",
+  "version": "1.6.4",
   "private": true,
   "description": "Shareable live vote counter web app built with SvelteKit and PostgreSQL.",
   "author": "Termindiego25",
   "license": "GPL-3.0",
-  "packageManager": "npm@12.2.2",
+  "packageManager": "bun@1.4.5",
   "engines": {
-    "node": ">=26.13.1"
+    "node": ">=26.14.0"
   },
   "homepage": "https://termincount.diegosr.es",
   "repository": {
@@ -26,7 +26,7 @@
     "build": "node --import ./tools/fetch-runtime.mjs node_modules/vite/bin/vite.js build",
     "preview": "node tools/server.mjs",
     "check": "svelte-kit sync && node tools/reset-check-cache.mjs && svelte-check --tsgo --fail-on-warnings --tsconfig ./tsconfig.json",
-    "test": "npm run check && node tools/smoke-test.mjs && node --test tools/fetch-runtime.test.mjs tools/build-merge.test.mjs",
+    "test": "bun run check && node tools/smoke-test.mjs && node --test tools/fetch-runtime.test.mjs tools/build-merge.test.mjs",
     "test:e2e": "playwright test",
     "release": "node tools/release.mjs"
   },
@@ -51,8 +51,6 @@
     "vite": "8.3.8"
   },
   "overrides": {
-    "@sveltejs/vite-plugin-svelte": {
-      "deepmerge": "npm:@stackline/deepmerge@1.1.2"
-    }
+    "deepmerge": "npm:@stackline/deepmerge@1.1.2"
   }
 }

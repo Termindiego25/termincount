@@ -1,5 +1,9 @@
 # Dependency and Service Review
 
+## 1.6.4: build-chain replacement
+
+Bun 1.4.5 installs the frozen dependency graph with lifecycle scripts disabled. Node 26.14.0 builds and serves the app. The retired npm repair bundle was the parent of vulnerable tar 7.5.22 via node-gyp. Neither package is needed by the application. Keep the previous PostgreSQL 18.7 base: the digest proposed by #44 contains PostgreSQL 19.0 and is not a patch update. The sections below are historical release records.
+
 Dependency review for 1.6.2 on 2026-11-16. This covers TerminCount's source, build tools, app image and PostgreSQL service, not the host OS or Docker installation. Version freshness and known vulnerabilities are separate checks; no scan proves absence of unknown vulnerabilities. Old exact-version images remain unchanged. See the changelog for release changes; source integration does not update a running installation.
 
 ## Versions

@@ -46,8 +46,8 @@ const traefikCompose = await readFile(fromRoot('deploy', 'compose.traefik.yaml')
 const manifest = JSON.parse(await readFile(fromRoot('static', 'images', 'favicon', 'manifest.json'), 'utf8'));
 const source = [appHtml, page, shell, pollPage, i18n, voting, css].join('\n');
 
-const lock = JSON.parse(await readFile(fromRoot('package-lock.json'), 'utf8'));
-check(lock.version === packageJson.version, 'Lockfile and package versions should match.');
+const lock = await readFile(fromRoot('bun.lock'), 'utf8');
+check(!/"(?:node-gyp|tar)"\s*:/.test(lock), 'Do not reintroduce the retired archive toolchain.');
 check(dockerfile.includes(`ARG VERSION=${packageJson.version}`), 'Docker and package versions should match.');
 check(databaseDockerfile.includes(`ARG VERSION=${packageJson.version}`), 'Database Docker and package versions should match.');
 check(projectEnv.TERMINCOUNT_VERSION === packageJson.version, 'The project env example must not select an obsolete app image.');
@@ -71,7 +71,7 @@ check(Boolean(packageJson.dependencies?.qrcode), 'QR code generation should be i
 check(Boolean(packageJson.dependencies?.undici), 'Patched HTTP web APIs should be a managed runtime dependency.');
 check(Boolean(packageJson.author), 'package.json should include author metadata.');
 check(packageJson.license === 'GPL-3.0', 'package.json should include GPL-3.0 license metadata.');
-check(dockerfile.includes(`ARG NPM_VERSION=${packageJson.packageManager.replace('npm@', '')}`), 'Docker and package npm versions should match.');
+check(dockerfile.includes(`oven/bun:${packageJson.packageManager.split('@')[1]}-alpine@sha256:`), 'Pin the reviewed installer in Docker.');
 
 check(!/code\.jquery\.com|jquery-3|window\.jQuery/i.test(source), 'jQuery should not be used.');
 check(!/bootstrap(?:\.bundle)?\.min\.js/i.test(source), 'Bootstrap JavaScript should not be loaded.');

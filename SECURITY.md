@@ -1,5 +1,7 @@
 # Security Policy
 
+Since 1.6.4 the builder no longer installs packages with npm or uses node-gyp. Bun installs from bun.lock with lifecycle scripts disabled. The final image contains Node, not Bun or npm. This removes the project dependency behind Dependabot alerts #2 through #5; it does not certify every upstream binary or historical image.
+
 Security fixes are provided for the current 1.6 release series. Version 1.6.2 selects Node 26.13.1 Lithium LTS and PostgreSQL 18.7, both security updates. Install both current images; changing the source or app container alone does not patch the database. Keep following vendor security patches. Existing 1.5 installations require the documented database migration when adopting 1.6.
 
 Report vulnerabilities through the repository's private GitHub vulnerability reporting facility when enabled, or email diego@diegosr.es. Do not include credentials, owner cookies, database dumps, or private poll links in public issues.
