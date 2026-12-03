@@ -26,7 +26,7 @@
     "build": "node --import ./tools/fetch-runtime.mjs node_modules/vite/bin/vite.js build",
     "preview": "node tools/server.mjs",
     "check": "svelte-kit sync && node tools/reset-check-cache.mjs && svelte-check --tsgo --fail-on-warnings --tsconfig ./tsconfig.json",
-    "test": "bun run check && node tools/smoke-test.mjs && node --test tools/fetch-runtime.test.mjs tools/build-merge.test.mjs",
+    "test": "bun run check && node tools/smoke-test.mjs && node --test tools/fetch-runtime.test.mjs",
     "test:e2e": "playwright test",
     "release": "node tools/release.mjs"
   },
@@ -49,8 +49,5 @@
     "svelte-check": "4.7.9",
     "typescript": "6.0.3",
     "vite": "8.4.1"
-  },
-  "overrides": {
-    "deepmerge": "npm:@stackline/deepmerge@1.1.2"
   }
 }

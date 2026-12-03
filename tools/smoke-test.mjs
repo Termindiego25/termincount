@@ -45,6 +45,7 @@ const source = [appHtml, page, shell, pollPage, i18n, voting, css].join('\n');
 
 const lock = await readFile(fromRoot('bun.lock'), 'utf8');
 check(!/"(?:node-gyp|tar)"\s*:/.test(lock), 'Do not reintroduce the retired archive toolchain.');
+check(!/["/](?:@stackline\/)?deepmerge@/.test(lock), 'The Svelte build no longer requires deepmerge or its former override.');
 check(dockerfile.includes(`ARG VERSION=${packageJson.version}`), 'Docker and package versions should match.');
 check(databaseDockerfile.includes(`ARG VERSION=${packageJson.version}`), 'Database Docker and package versions should match.');
 check(projectEnv.TERMINCOUNT_VERSION === packageJson.version, 'The project env example must not select an obsolete app image.');
