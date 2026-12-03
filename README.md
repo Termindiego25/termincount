@@ -168,7 +168,7 @@ tests/                   Browser and API regression tests
 deploy/                  Traefik and production Compose examples
 docs/                    Operations and maintainer procedures
 tools/                   Project checks and reproducible release export
-tools/npm-bundle/        Locked fixes for npm's bundled build-tool dependencies
+bun.lock                 Frozen development and production dependency graph
 ```
 
 Built with SvelteKit, Svelte, TypeScript, Vite, PostgreSQL, Bootstrap CSS, and Playwright. See [Contributing](CONTRIBUTING.md) and [Security policy](SECURITY.md).
