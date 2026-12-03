@@ -1,5 +1,15 @@
 # Operations
 
+## PostgreSQL 19 cutover
+
+New installations can start with the supplied Compose. Existing dedicated TerminCount 18/19 installations with the standard Compose layout must **keep their active Compose and env files**. Do not run git pull over that configuration or start a fresh cluster. Keep an off-host backup. From the live deployment directory on Linux, run the versioned `deploy/migrate-pg19.sh` with Bash during a maintenance window, as the usual rootless Docker user. No sudo is required. Python 3, flock and a recent Docker Compose with !reset support are required.
+
+The script checks actual container identities and storage, pulls both release images, and prepares a new sibling bind mount with ownership set inside Docker's namespace. It first starts the target offline on that same mount. It stops only TerminCount writers for the final dump, restores in one transaction, compares rows and sequences, restarts PostgreSQL on its final network and verifies again before opening the app. The old database directory, config, env files, secrets, dump and fingerprints are preserved. Keep the generated Compose: its bind path identifies the new live cluster. Do not replace it with the fresh-install example.
+
+If cutover fails before writers reopen, the script attempts to recover the old stack automatically. Check `docker compose ps`. After writers reopen, stop writes and reconcile changes before any rollback. The printed checkpoint contains `original.yaml`; only after confirming no new writes need preserving, stop both services, restore that file to `docker-compose.yaml`, and start with `docker compose up -d --pull never --wait`. Never remove either data directory or prune volumes. Confirm ownership, voting, undo, link copy and live read-only updates via your public URL before accepting the deployment.
+
+The historical Wolfi procedures below apply only to prior releases.
+
 ## Files and persistence
 
 The deployment directory contains docker-compose.yaml, termincount.env, postgresql.env, secrets/credentials/, and data/postgres/. Compose env files use KEY=value, not YAML syntax. Compose substitution variables (for example TERMINCOUNT_VERSION and host ports) come from the shell or project .env; env_file supplies container variables and does not change Compose substitutions.

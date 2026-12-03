@@ -12,7 +12,7 @@ if (args.some((arg) => !allowed.has(arg)) || new Set(args).size !== args.length 
 }
 const database = args.includes('--database');
 const databaseDockerfile = await readFile(path.join(root, 'deploy/postgres/Dockerfile'), 'utf8');
-const postgresVersion = databaseDockerfile.match(/^\s+PG_VERSION=(\d+\.\d+)\s*\\?$/m)?.[1];
+const postgresVersion = databaseDockerfile.match(/^FROM postgres:(\d+\.\d+)-trixie@sha256:[a-f0-9]{64}$/m)?.[1];
 if (!postgresVersion) throw new Error('The database Dockerfile must declare a stable PostgreSQL version.');
 const artifact = database ? `postgres-${postgresVersion}-${pkg.version}` : pkg.version;
 

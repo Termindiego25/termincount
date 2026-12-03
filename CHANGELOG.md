@@ -1,9 +1,9 @@
 # Changelog
 
-## 1.6.4 - 2026-12-03
+## 2.0.0 - 2026-12-03
 
 - Remove the npm/node-gyp build repair bundle and its vulnerable tar dependency. Freeze installs with Bun 1.4.5; retain Node as the runtime and upgrade it to 26.14.0.
-- Update Svelte, SvelteKit, adapter-node, the Vite plugin and Undici. Retain PostgreSQL 18.7 compatibility and its digest pin; no schema or deployment migration.
+- Update Svelte, SvelteKit, adapter-node, the Vite plugin and Undici. Upgrade to PostgreSQL 19.0 on the official Debian base. Use the documented logical migration; never point a new engine at a prior major data directory.
 
 ## 1.6.3 - 2026-11-22
 

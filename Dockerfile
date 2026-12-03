@@ -32,7 +32,7 @@ FROM scratch AS runtime
 
 WORKDIR /app
 
-ARG VERSION=1.6.4
+ARG VERSION=2.0.0
 ARG VCS_REF=unknown
 ARG BUILD_DATE=unknown
 
