@@ -1,51 +1,38 @@
 # syntax=docker/dockerfile:1
 
-FROM --platform=$BUILDPLATFORM node:26.13.1-alpine3.24 AS base
-
+FROM --platform=$BUILDPLATFORM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS installer
+FROM --platform=$BUILDPLATFORM node:26.14.0-alpine3.24 AS base
 WORKDIR /app
-
-ARG NPM_VERSION=12.2.2
-COPY tools/npm-bundle /opt/termincount-npm-bundle
-# Alpine 3.24 backports CVE-2026-107891 in r3; edge uses a different revision.
-RUN apk upgrade --no-cache \
-    && apk add --no-cache 'musl>=1.2.6-r3' \
-    && npm install -g "npm@${NPM_VERSION}" \
-    && npm ci --prefix /opt/termincount-npm-bundle --install-strategy=nested --ignore-scripts \
-    && node /opt/termincount-npm-bundle/apply.mjs "$(npm root -g)/npm" \
-    && node /opt/termincount-npm-bundle/verify.mjs "$(npm root -g)/npm"
+COPY --from=installer /usr/local/bin/bun /usr/local/bin/bun
+RUN apk upgrade --no-cache && apk add --no-cache 'musl>=1.2.6-r3' \
+    && rm -rf /usr/local/lib/node_modules/npm \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx \
+    && test "$(bun --version)" = "1.4.5"
 
 FROM base AS dependencies
-
-COPY package.json package-lock.json ./
-RUN npm ci
-
-FROM base AS build-tool-test
-RUN apk add --no-cache python3 make g++
-COPY tools/npm-bundle/test /native-test
-WORKDIR /native-test
-RUN node /usr/local/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js rebuild \
-    && node -e "if(require('./build/Release/fixture.node').answer !== 42) process.exit(1)"
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile --ignore-scripts
 
 FROM dependencies AS build
 
 COPY . .
-RUN npm run build
+RUN bun run build
 
 FROM base AS production-dependencies
 
 ENV NODE_ENV=production
 
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile --production --ignore-scripts
 
-FROM node:26.13.1-alpine3.24 AS runtime-base
+FROM node:26.14.0-alpine3.24 AS runtime-base
 RUN apk upgrade --no-cache && apk add --no-cache 'musl>=1.2.6-r3'
 
 FROM scratch AS runtime
 
 WORKDIR /app
 
-ARG VERSION=1.6.3
+ARG VERSION=2.0.0
 ARG VCS_REF=unknown
 ARG BUILD_DATE=unknown
 

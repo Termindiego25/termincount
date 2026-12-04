@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:18-alpine
+        image: postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
         env:
           POSTGRES_USER: termincount
           POSTGRES_PASSWORD: termincount
@@ -26,27 +26,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: '26'
-          cache: npm
-      - run: npm install --global npm@12.2.2
-      - run: npm ci --prefix tools/npm-bundle --install-strategy=nested --ignore-scripts
-      - run: node tools/npm-bundle/apply.mjs "$(npm root -g)/npm"
-      - run: node tools/npm-bundle/verify.mjs "$(npm root -g)/npm"
-      - run: npm ci
-      - run: npm test
-      - run: npm run build
-      - run: npx playwright install --with-deps chromium webkit
-      - run: npm audit --audit-level=low
-      - run: npm audit --omit=dev --audit-level=low
-      - run: npm audit --prefix tools/npm-bundle --audit-level=low
-      - name: Verify the patched native build toolchain
-        run: docker build --pull --target build-tool-test .
+          node-version: '26.14.0'
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run test
+      - run: bun run build
+      - run: bun run playwright install --with-deps chromium webkit
+      - run: bun audit --audit-level=low
       - name: Verify the database image and startup contract
         run: |
           docker build --pull -f deploy/postgres/Dockerfile -t termincount-postgres:ci .
-          node tools/check-database-migration.mjs termincount-postgres:ci termindiego25/termincount@sha256:814eace5a51f5c310ad809060b7596d24017b5b81c3f0d9429d06cd0382bd3e5
+          node tools/check-database-migration.mjs termincount-postgres:ci termindiego25/termincount@sha256:dbb3b5dce1952bb3e86193f4d48eeebb4c292f1b932f2b0c37a9b6f57b192046
       - name: Build and check the actual container runtime
         run: |
           docker build --pull -t termincount:ci .
@@ -64,3 +58,21 @@ jobs:
           done
           docker logs termincount-ci
           exit 1
+      - name: Exercise the release migration script on a dedicated Compose stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          gitroot=$PWD
+          tmp=$(mktemp -d)
+          cd "$tmp"
+          mkdir -p secrets/credentials data/postgres
+          for key in database username password; do echo termincount > "secrets/credentials/db_${key}.txt"; done
+          cp "$gitroot/postgresql.env.example" postgresql.env
+          cp "$gitroot/termincount.env.example" termincount.env
+          sed -e 's/19.0-2.0.0/18.7-1.6.3/' -e 's/${TERMINCOUNT_VERSION:-2.0.0}/1.6.3/' -e 's/uid=999,gid=999/uid=70,gid=70/' "$gitroot/deploy/compose.traefik.yaml" > docker-compose.yaml
+          docker network create termincount_net
+          trap 'docker compose down; docker network rm termincount_net' EXIT
+          docker tag termincount:ci termindiego25/termincount:2.0.0
+          docker tag termincount-postgres:ci termindiego25/termincount:postgres-19.0-2.0.0
+          docker compose up -d --wait --wait-timeout 120
+          bash "$gitroot/deploy/migrate-pg19.sh" --local-images

@@ -10,14 +10,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const image = process.argv[2] ?? 'termincount-postgres:ci';
 const previousImage = process.argv[3];
 const databaseDockerfile = await readFile(path.join(root, 'deploy/postgres/Dockerfile'), 'utf8');
-const postgresVersion = databaseDockerfile.match(/^\s+PG_VERSION=(\d+\.\d+)\s*\\?$/m)?.[1];
+const postgresVersion = databaseDockerfile.match(/^FROM postgres:(\d+\.\d+)-trixie@sha256:[a-f0-9]{64}$/m)?.[1];
 assert.ok(postgresVersion, 'The database must declare its engine version');
-const helperModule = await readFile(path.join(root, 'tools/gosu-repair/go.mod'), 'utf8');
-const sysVersion = helperModule.match(/^\s*golang\.org\/x\/sys\s+(\S+)\s*$/m)?.[1];
-const userVersion = helperModule.match(/^\s*github\.com\/moby\/sys\/user\s+(\S+)\s*$/m)?.[1];
-assert.ok(sysVersion, 'The helper must lock x/sys');
-assert.ok(userVersion, 'The helper must lock moby/sys/user');
-const legacy = 'postgres:18.6-alpine3.24';
+const legacy = previousImage ?? 'termindiego25/termincount:postgres-18.7-1.6.3';
 const suffix = randomUUID().slice(0, 8);
 const testSubnet = process.env.TERMINCOUNT_TEST_SUBNET;
 if (testSubnet && !/^\d{1,3}(?:\.\d{1,3}){3}\/\d{1,2}$/.test(testSubnet)) {
@@ -45,11 +40,12 @@ function volume(name) {
 	return result;
 }
 function start(name, reference, data, publish = false) {
+	const uid = reference === image ? 999 : 70;
 	const id = text(['run', '-d', '--name', `termincount-migration-${suffix}-${name}`, '--label', label,
 		'--read-only', '--cap-drop', 'ALL', '--cap-add', 'CHOWN', '--cap-add', 'FOWNER',
 		'--cap-add', 'DAC_OVERRIDE', '--cap-add', 'SETUID', '--cap-add', 'SETGID',
 		'--security-opt', 'no-new-privileges:true', '--network', publish ? network : 'none',
-		'--tmpfs', '/tmp', '--tmpfs', '/var/run/postgresql:uid=70,gid=70,mode=3775',
+		'--tmpfs', '/tmp', '--tmpfs', `/var/run/postgresql:uid=${uid},gid=${uid},mode=3775`,
 		'--mount', `type=volume,source=${data},target=/var/lib/postgresql`,
 		'--mount', `type=bind,source=${directory},target=/run/secrets,readonly`,
 		'-e', 'POSTGRES_USER_FILE=/run/secrets/user', '-e', 'POSTGRES_DB_FILE=/run/secrets/database',
@@ -62,7 +58,7 @@ function start(name, reference, data, publish = false) {
 async function ready(id) {
 	for (let i = 0; i < 60; i++) {
 		try {
-			assert.match(text(['exec', id, 'sh', '-c', 'grep "^Uid:" /proc/1/status']), /70\s+70\s+70\s+70/);
+			assert.equal(text(['exec', id, 'cat', '/proc/1/comm']), 'postgres');
 			docker(['exec', id, 'pg_isready', '-U', 'termincount', '-d', 'termincount']);
 			assert.equal(sql(id, 'SELECT 1'), '1');
 			return;
@@ -106,32 +102,15 @@ try {
 	await ready(source);
 	assert.equal(sql(source, 'SELECT row_to_json(f)::text FROM migration_fixture f ORDER BY id'), snapshot);
 	docker(['stop', '--time', '30', source]);
-	let target = start('target', previousImage ?? image, restoredVolume, true);
+	const target = start('target', image, restoredVolume, true);
 	await ready(target);
 	docker(['exec', '-i', target, 'pg_restore', '-U', 'termincount', '-d', 'termincount',
 		'--no-owner', '--no-privileges', '--exit-on-error'], dump);
 	assert.equal(sql(target, 'SELECT row_to_json(f)::text FROM migration_fixture f ORDER BY id'), snapshot);
-	if (previousImage) {
-		const collation = "SELECT datcollversion, pg_database_collation_actual_version(oid) FROM pg_database WHERE datname = current_database()";
-		const originalCollation = sql(target, collation);
-		docker(['stop', '--time', '30', target]);
-		target = start('updated', image, restoredVolume, true);
-		await ready(target);
-		assert.equal(sql(target, collation), originalCollation, 'An existing Wolfi cluster must retain its collation contract');
-		assert.equal(sql(target, 'SELECT row_to_json(f)::text FROM migration_fixture f ORDER BY id'), snapshot);
-	}
-	const inventories = text(['exec', target, 'sh', '-c', 'printf "%s\\n" /var/lib/db/sbom/gosu-*.spdx.json']).split('\n');
-	assert.equal(inventories.length, 1, 'Exactly one helper inventory must remain after base updates');
-	const inventory = JSON.parse(text(['exec', target, 'cat', inventories[0]]));
-	for (const [name, version] of [['golang.org/x/sys', sysVersion], ['github.com/moby/sys/user', userVersion]]) {
-		const packages = inventory.packages.filter((entry) => entry.name === name);
-		assert.equal(packages.length, 1, `Exactly one ${name} inventory entry must remain`);
-		assert.equal(packages[0].versionInfo, version, 'The inventory must describe the actual locked helper dependency');
-	}
 	assert.equal(sql(target, "SELECT (xpath('/fixture/text()', xml_value))[1]::text FROM migration_fixture"), 'ok');
 	assert.equal(sql(target, "INSERT INTO migration_fixture(poll_id,owner_hash,label,votes,expires_at) VALUES ('second','owner','test','[0]',now()) RETURNING id").split('\n')[0], '2');
 	assert.ok(sql(target, 'SELECT version()').startsWith(`PostgreSQL ${postgresVersion} `));
-	assert.match(text(['exec', target, 'sh', '-c', 'grep "^Uid:" /proc/1/status']), /70\s+70\s+70\s+70/);
+	assert.match(text(['exec', target, 'sh', '-c', 'grep "^Uid:" /proc/1/status']), /999\s+999\s+999\s+999/);
 	docker(['restart', '--time', '30', target]);
 	await ready(target);
 	assert.equal(sql(target, 'SELECT count(*) FROM migration_fixture'), '2');
@@ -142,8 +121,7 @@ try {
 			PATH: `${path.dirname(process.execPath)}${path.delimiter}${process.env.PATH ?? ''}`,
 			DATABASE_URL: `postgres://termincount:migration-fixture-only@127.0.0.1:${port}/termincount` }
 	});
-	console.log('Database image migration passed: Secrets, untouched legacy cluster, logical restore, helper inventory, XML, identities, restart and browser/API tests.');
-	if (previousImage) console.log('Existing Wolfi cluster update passed with unchanged fixture data and collation versions.');
+	console.log('Database image migration passed: Secrets, untouched legacy cluster, logical restore, XML, identities, restart and browser/API tests.');
 } finally {
 	for (const id of containers.reverse()) {
 		try { docker(['rm', '-f', id]); } catch (error) { console.error('Could not remove owned fixture', id, error.message); }

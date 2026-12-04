@@ -44,13 +44,13 @@ Edit the password secret before starting. Keep `ORIGIN=http://localhost:8080` fo
 docker compose up -d
 ```
 
-Open [http://localhost:8080](http://localhost:8080). The default Compose uses the `1.6.3` app and our PostgreSQL 18.7 image on Wolfi with repaired XML/startup-helper libraries. Service/container names are `termincount_app` and `termincount_db`; each uses its own env file. Host ports bind to loopback: other computers must use a reverse proxy or an explicitly configured host binding. Database files persist in `./data/postgres`; credentials are mounted as Docker Secrets. See the [dependency review](docs/DEPENDENCIES.md) for scan scope and vendor security notes.
+Open [http://localhost:8080](http://localhost:8080). The default Compose uses the `2.0.0` app and our guarded build of the official PostgreSQL 19.0 Debian image. Service/container names are `termincount_app` and `termincount_db`; each uses its own env file. Host ports bind to loopback: other computers must use a reverse proxy or an explicitly configured host binding. Database files persist in `./data/postgres`; credentials are mounted as Docker Secrets. See the [dependency review](docs/DEPENDENCIES.md) for scan scope and vendor security notes.
 
-On PowerShell, the same `cp` commands are available as aliases for `Copy-Item`. Docker and Docker Compose are required; Node/npm are only needed for development or building from source.
+On PowerShell, the same `cp` commands are available as aliases for `Copy-Item`. Docker and Docker Compose are required; Node/Bun are only needed for development or building from source.
 
-**Upgrading an existing installation:** version 1.6.0 changes the database image from Alpine/musl to Wolfi/glibc. Follow the [logical migration procedure](docs/OPERATIONS.md#wolfi-database-migration) before adopting it; do not simply pull/recreate the database against the old data directory. New installations with an empty data directory can use the quick start above.
+**Upgrading an existing installation:** do not recreate a PostgreSQL 18 container with the new image. Follow the [PG19 migration procedure](docs/OPERATIONS.md#postgresql-19-cutover) and keep the previous directory and backup.
 
-Version 1.6.3 refreshes the PostgreSQL base and build tools; Node 26.13.1 and PostgreSQL 18.7 are unchanged. Existing Wolfi installations can follow the [maintenance procedure](docs/OPERATIONS.md#maintenance-after-160). Deploy both images to apply this update. See the [changelog](CHANGELOG.md) for details.
+Version 2.0.0 removes the npm repair bundle; Node 26.14.0 and PostgreSQL 19.0 are the runtime versions. Deploy both images to apply this update. See the [changelog](CHANGELOG.md) for details.
 
 ## Production behind Traefik
 
@@ -82,12 +82,12 @@ docker run -d --name termincount_app --network your-db-network \
   -p 127.0.0.1:8080:3000 \
   -e DATABASE_URL='postgres://user:password@your-db-host:5432/your-db-name' \
   -e ORIGIN='http://localhost:8080' \
-  termindiego25/termincount:1.6.3
+  termindiego25/termincount:2.0.0
 ```
 
 The connection string is an example: use your actual host/credentials, percent-encode reserved characters, and prefer `DATABASE_URL_FILE` or the individual `DB_*_FILE` variables with mounted secrets. Compose is the simpler deployment for most installations.
 
-App image tags are `1.6.3` (this release), `1.6` (the release series), and `latest`. The separate database image is `termindiego25/termincount:postgres-18.7-1.6.3`; it does not replace the app's `latest` tag. Fix an exact version or digest for controlled upgrades. Both images support linux/amd64 and linux/arm64. The app runs as UID/GID 10001 on container port 3000 and uses Node 26 LTS copied into scratch; rebuilding is still necessary to receive runtime/library security updates. Official Node 26 images no longer support linux/arm/v7: ARM32 installations must migrate to a supported 64-bit system. The historical `1.3.2` image is not a maintained security alternative.
+App image tags are `2.0.0` (this release), `1.6` (the release series), and `latest`. The separate database image is `termindiego25/termincount:postgres-19.0-2.0.0`; it does not replace the app's `latest` tag. Fix an exact version or digest for controlled upgrades. Both images support linux/amd64 and linux/arm64. The app runs as UID/GID 10001 on container port 3000 and uses Node 26 LTS copied into scratch; rebuilding is still necessary to receive runtime/library security updates. Official Node 26 images no longer support linux/arm/v7: ARM32 installations must migrate to a supported 64-bit system. The historical `1.3.2` image is not a maintained security alternative.
 
 ## Configuration
 
@@ -108,7 +108,7 @@ Use KEY=value in env files. `termincount.env` holds app settings and credential-
 | `HOST` / `PORT` | `0.0.0.0` / `3000` in Docker | Internal listening address/port. |
 | `BODY_SIZE_LIMIT` | `16K` in Docker | Node adapter request limit; JSON endpoints also reject oversized declared payloads. |
 | `SHUTDOWN_TIMEOUT` | `30` seconds | Node adapter grace period for connections during shutdown. |
-| `TERMINCOUNT_VERSION` | `1.6.3` in Compose | App image tag, supplied through the shell/project .env. |
+| `TERMINCOUNT_VERSION` | `2.0.0` in Compose | App image tag, supplied through the shell/project .env. |
 | `TERMINCOUNT_PORT` / `POSTGRES_PORT` | `8080` / `5432` in default Compose | Loopback host ports, supplied through the shell/project .env; absent from the Traefik Compose. |
 
 An explicit environment value wins over its `_FILE` variant. `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` (also `_FILE`) are supported as legacy database-setting aliases. PostgreSQL's own `POSTGRES_*_FILE` initialization values are set in postgresql.env.
@@ -131,30 +131,30 @@ For a proxy 404, check router loading/hostname rules. For a 502, check the share
 
 ## Development and checks
 
-Use Node 26.13.1+ and npm 12.2.2. For a local database and dev server:
+Use Node 26.14.0+ and Bun 1.4.5. For a local database and dev server:
 
 ```bash
-npm ci
+bun install --frozen-lockfile --ignore-scripts
 cp .env.example .env
 docker compose up -d termincount_db
-npm run dev
+bun run dev
 ```
 
 Open [http://127.0.0.1:8765](http://127.0.0.1:8765). Match DATABASE_URL to your development secrets. For the built server, production does not automatically load `.env`; use `node --env-file=.env tools/server.mjs` with the matching ORIGIN/PORT. Do not bypass this entrypoint when relying on runtime ORIGIN.
 
 ```bash
-npm test
-npm run build
-npx playwright install chromium webkit
-npm run test:e2e
-npm audit
+bun run test
+bun run build
+bun run playwright install chromium webkit
+bun run test:e2e
+bun audit
 ```
 
 Use a dedicated test database. E2E/API tests start three app instances on 4173, 4174 and 4176 with single-connection pools and exercise ownership, input limits, concurrent writes, retry deduplication, lost responses, pending-action recovery, expiration under locks, result navigation, listener recovery, live results, HTTP/HTTPS proxy configuration, and mobile layout. Set DATABASE_URL in your shell when the test database differs from the example.
 
 For local source images, use development tags: `docker build -t termincount:dev .` and `docker build -f deploy/postgres/Dockerfile -t termincount-postgres:dev .`. Run `node tools/check-database-migration.mjs termincount-postgres:dev` to test a disposable legacy-to-new database restore and the browser/API suite. Do not label unreleased source as an existing published release. Release/export/publishing instructions and SBOM/provenance handling are documented separately for [Maintainers](docs/MAINTAINERS.md).
 
-Type checking uses TypeScript 7 through the official svelte-check `--tsgo` integration and `@typescript/native` alias. TypeScript 6 remains only as the compatibility library required by SvelteKit/checker's existing JavaScript APIs; no peer constraints are bypassed. npm's bundled node-gyp/Undici are updated together. See [Dependency review](docs/DEPENDENCIES.md) for exact versions, scan scope and unresolved upstream findings. Node 26 entered LTS with 26.13.0; keep following security patches and the vendor support cycle.
+Type checking uses TypeScript 7 through the official svelte-check `--tsgo` integration and `@typescript/native` alias. TypeScript 6 remains only as the compatibility library required by SvelteKit/checker's existing JavaScript APIs; no peer constraints are bypassed. The installer is build-only; npm and node-gyp are not required. See [Dependency review](docs/DEPENDENCIES.md) for exact versions, scan scope and unresolved upstream findings. Node 26 entered LTS with 26.13.0; keep following security patches and the vendor support cycle.
 
 ## Project structure
 
@@ -168,7 +168,7 @@ tests/                   Browser and API regression tests
 deploy/                  Traefik and production Compose examples
 docs/                    Operations and maintainer procedures
 tools/                   Project checks and reproducible release export
-tools/npm-bundle/        Locked fixes for npm's bundled build-tool dependencies
+bun.lock                 Frozen development and production dependency graph
 ```
 
 Built with SvelteKit, Svelte, TypeScript, Vite, PostgreSQL, Bootstrap CSS, and Playwright. See [Contributing](CONTRIBUTING.md) and [Security policy](SECURITY.md).

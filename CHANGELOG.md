@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.0 - 2026-12-03
+
+- Remove the npm/node-gyp build repair bundle and its vulnerable tar dependency. Freeze installs with Bun 1.4.5; retain Node as the runtime and upgrade it to 26.14.0.
+- Update Svelte, SvelteKit, adapter-node, the Vite plugin and Undici. Upgrade to PostgreSQL 19.0 on the official Debian base. Use the documented logical migration; never point a new engine at a prior major data directory.
+
 ## 1.6.3 - 2026-11-22
 
 - Refresh the pinned Wolfi PostgreSQL base and the Syft inventory tool (1.57.2). PostgreSQL stays on 18.7.
