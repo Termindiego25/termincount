@@ -1,6 +1,8 @@
 # Security Policy
 
-Since 2.0.0 the builder no longer installs packages with npm or uses node-gyp. Bun installs from bun.lock with lifecycle scripts disabled. The final image contains Node, not Bun or npm. This removes the project dependency behind Dependabot alerts #2 through #8; it does not certify every upstream binary or historical image.
+Since 2.0.0 the builder no longer installs packages with npm or uses node-gyp. Bun installs from bun.lock with lifecycle scripts disabled. The final app image contains Node, not Bun or npm. This removes the project dependency behind Dependabot alerts #2 through #11; it does not certify every upstream binary or historical image. The Svelte plugin no longer depends on deepmerge; the historical override is no longer needed.
+
+The database build uses Debian setpriv rather than the Go-based privilege dropper from the upstream image. Debian findings are tracked separately from JavaScript advisories. In particular, [CVE-2026-102010](https://security-tracker.debian.org/tracker/CVE-2026-102010) is still listed against gcc-14 in Trixie; do not mix unstable distribution packages or suppress findings to obtain a clean scan.
 
 Security fixes are provided for the current 2.0 release series. Version 1.6.2 selects Node 26.13.1 Lithium LTS and PostgreSQL 18.7, both security updates. Install both current images; changing the source or app container alone does not patch the database. Keep following vendor security patches. Existing 1.5 installations require the documented database migration when adopting 1.6.
 

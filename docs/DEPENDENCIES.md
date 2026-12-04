@@ -4,7 +4,7 @@
 
 PostgreSQL 19.0 is a new database major. The release uses the official Debian Trixie base (pinned index), with distro updates and an explicit refusal to initialize over PG18. The Wolfi rebuild, Go helper and Syft build stages are retired. Dependabot #44 proposed a 19.0 engine under the old 18.7 contract, which is why that change was not merged directly.
 
-Bun 1.4.5 installs the frozen graph with scripts disabled; Node 26.14.0 builds and runs the server. The retired npm/node-gyp dependency path introduced the seven tar alerts. Direct packages follow stable releases checked on 2026-12-03. TypeScript 7.0.2 is active; svelte-check 4.7.9 still declares the 5/6 JavaScript API peer, so 6.0.3 is intentionally retained for that interface. The following sections are historical snapshots.
+Bun 1.4.5 installs the frozen graph with scripts disabled; Node 26.14.0 builds and runs the server. The retired npm/node-gyp dependency path introduced the ten tar alerts. Direct packages follow stable releases checked on 2026-12-04. TypeScript 7.0.2 is active; svelte-check 4.7.9 still declares the 5/6 JavaScript API peer, so 6.0.3 is intentionally retained for that interface. The following sections are historical snapshots.
 
 Dependency review for 1.6.2 on 2026-11-16. This covers TerminCount's source, build tools, app image and PostgreSQL service, not the host OS or Docker installation. Version freshness and known vulnerabilities are separate checks; no scan proves absence of unknown vulnerabilities. Old exact-version images remain unchanged. See the changelog for release changes; source integration does not update a running installation.
 
