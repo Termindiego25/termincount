@@ -65,7 +65,7 @@ jobs:
           gitroot=$PWD
           tmp=$(mktemp -d)
           cd "$tmp"
-          mkdir -p secrets/credentials
+          mkdir -p secrets/credentials data/postgres
           for key in database username password; do echo termincount > "secrets/credentials/db_${key}.txt"; done
           cp "$gitroot/postgresql.env.example" postgresql.env
           cp "$gitroot/termincount.env.example" termincount.env

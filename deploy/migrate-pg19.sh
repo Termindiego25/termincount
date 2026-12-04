@@ -94,7 +94,7 @@ target config --format json | python3 -c 'import json,sys
 s=json.load(sys.stdin)["services"]; d=s["termincount_db"]
 assert d["image"]==sys.argv[1] and s["termincount_app"]["image"]==sys.argv[2]
 assert [v["source"] for v in d["volumes"] if v["target"]=="/var/lib/postgresql"]==[sys.argv[3]]' "$db_image" "$app_image" "$dest"
-docker run --rm --network none --read-only --user 0:0 --cap-drop ALL --cap-add CHOWN --cap-add DAC_OVERRIDE \
+docker run --rm --network none --read-only --user 0:0 --cap-drop ALL --cap-add CHOWN --cap-add FOWNER --cap-add DAC_OVERRIDE \
   --mount "type=bind,src=$dest,dst=/var/lib/postgresql" --entrypoint sh "$db_image" -ec '
   cd /var/lib/postgresql; test -z "$(ls -A)"; chmod 711 .; mkdir -m 700 19; chown postgres:postgres 19'
 printf '%s\n' 'services:' '  termincount_db:' '    networks: !reset []' '    network_mode: none' > "$work/offline.yaml"

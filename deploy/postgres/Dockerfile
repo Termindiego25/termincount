@@ -3,6 +3,13 @@ FROM postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410
 
 RUN apt-get update && apt-get -y upgrade && rm -rf /var/lib/apt/lists/* \
     && test "$(postgres -V | cut -d' ' -f3)" = '19.0' && test "$(id -u postgres)" = 999
+# Use Debian's own privilege dropper rather than the Go runtime bundled in gosu.
+RUN set -eu; ep=/usr/local/bin/docker-entrypoint.sh; \
+    test "$(grep -c 'exec gosu postgres ' "$ep")" = 1; \
+    command -v setpriv; \
+    sed -i 's/exec gosu postgres /exec setpriv --reuid=postgres --regid=postgres --init-groups -- /' "$ep"; \
+    rm "$(command -v gosu)"; \
+    test "$(setpriv --reuid=postgres --regid=postgres --init-groups -- id -u)" = 999
 COPY --chmod=755 deploy/postgres/entrypoint.sh /usr/local/bin/termincount-postgres-entrypoint
 ENTRYPOINT ["/usr/local/bin/termincount-postgres-entrypoint"]
 CMD ["postgres"]
