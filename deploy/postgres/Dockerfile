@@ -10,6 +10,14 @@ RUN set -eu; ep=/usr/local/bin/docker-entrypoint.sh; \
     sed -i 's/exec gosu postgres /exec setpriv --reuid=postgres --regid=postgres --init-groups -- /' "$ep"; \
     rm "$(command -v gosu)"; \
     test "$(setpriv --reuid=postgres --regid=postgres --init-groups -- id -u)" = 999
+# Ship the merged official filesystem, not deleted executables in vendor layers.
+FROM scratch
+COPY --from=0 / /
+ENV LANG=en_US.utf8 PG_MAJOR=19 PGDATA=/var/lib/postgresql/19/docker \
+    PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/lib/postgresql/19/bin
+VOLUME ["/var/lib/postgresql"]
+EXPOSE 5432
+STOPSIGNAL SIGINT
 COPY --chmod=755 deploy/postgres/entrypoint.sh /usr/local/bin/termincount-postgres-entrypoint
 ENTRYPOINT ["/usr/local/bin/termincount-postgres-entrypoint"]
 CMD ["postgres"]
