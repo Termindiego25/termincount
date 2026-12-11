@@ -6,7 +6,7 @@ A shipped fix is not complete at Git merge. Publish both multi-platform images f
 
 1. Update package.json, bun.lock, the Docker VERSION default, Compose image defaults, and the changelog. Keep the package manager version consistent with Docker.
 2. Run `bun install --frozen-lockfile --ignore-scripts`, `bun run test`, `bun run build`, `bun run test:e2e`, and `bun audit`. Scan the build stage, exported runtime and PostgreSQL separately. The runtime copies Node and its shared libraries into scratch; it still needs rebuilding when Node or Alpine publishes fixes.
-3. Commit the reviewed files, create an annotated tag matching package.json (currently `v2.0.0`), and push the commit/tag to GitHub. Do not rebuild a release from an uncommitted working tree.
+3. Commit the reviewed files, create an annotated tag matching package.json (currently `v2.0.1`), and push the commit/tag to GitHub. Do not rebuild a release from an uncommitted working tree.
 4. Create a docker-container builder once if needed:
 
    ```bash
@@ -21,7 +21,7 @@ The script derives version and full Git revision from the repository, records a 
 
 Authenticate Docker Hub using `docker login` before publication. Credentials should stay in Docker's credential store, not in this repository. Check the pushed manifest, attestations, and per-architecture CVEs afterwards. Review Docker Scout policy results separately: missing base-image policy data is not the same as a passing policy, and a clean CVE scan is not a complete security audit.
 
-The reviewed runtime uses Node 26.14.0 LTS, Bun 1.4.5, SvelteKit 3 and adapter-node 6. TypeScript 7 is the active checker through the official alias/--tsgo integration, alongside the required TypeScript 6 API bridge. Do not remove the bridge until the upstream consumers migrate their APIs. Node major updates must also update CI, engine/type definitions, runtime libraries and platform support. Do not treat alpha releases as stable upgrades. CI tests the merge replacement, frozen install, build, database compatibility and browser/API contracts.
+The reviewed runtime uses Node 26.15.0 LTS, Bun 1.4.5, SvelteKit 3 and adapter-node 6. TypeScript 7 is the active checker through the official alias/--tsgo integration, alongside the required TypeScript 6 API bridge. Do not remove the bridge until the upstream consumers migrate their APIs. Node major updates must also update CI, engine/type definitions, runtime libraries and platform support. Do not treat alpha releases as stable upgrades. CI tests the merge replacement, frozen install, build, database compatibility and browser/API contracts.
 
 Never equate an up-to-date tag or a clean app scan with a clean stack. Review [Dependency review](DEPENDENCIES.md) and rescan after an upstream fix. Both Dockerfiles are watched by Dependabot. The official Debian PostgreSQL base is pinned by digest. Review engine and data compatibility independently of image scanner results.
 

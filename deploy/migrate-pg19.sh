@@ -51,14 +51,23 @@ for service in "$src" "$app"; do
 done
 [[ $(db "$src" <<< 'SHOW server_version_num;') =~ ^(18|19)[0-9]{4}$ ]] || die "Only PG18/19 supported"
 [[ $(db "$src" <<< "SELECT count(*) FROM pg_database WHERE NOT datistemplate AND datname NOT IN ('postgres',current_database());") == 0 ]] || die "Other databases present"
+if [[ $(db "$src" <<< 'SELECT current_database();') != postgres ]]; then
+  # Bootstrap objects have reserved OIDs. Large objects need a separate check.
+  aux=$(docker exec -i "$src" sh -ec 'exec psql -XqAt -v ON_ERROR_STOP=1 -U "$(cat /run/secrets/db_username)" -d postgres' <<'SQL'
+SELECT EXISTS (SELECT FROM pg_depend WHERE objid >= 16384)
+    OR EXISTS (SELECT FROM pg_largeobject_metadata);
+SQL
+  )
+  [[ "$aux" == f ]] || die "Auxiliary postgres database contains user objects; migration refused"
+fi
 [[ $(db "$src" <<< "SELECT count(*) FROM pg_roles WHERE rolname !~ '^pg_' AND rolname <> current_user;") == 0 ]] || die "Other roles present"
 locale=$(db "$src" <<< "SELECT datcollate FROM pg_database WHERE datname=current_database() AND datlocprovider='c' AND encoding=6 AND datcollate=datctype;")
 [[ "$locale" =~ ^[a-zA-Z0-9_.-]+$ ]] || die "Unsupported locale"
 space=$(df -PB1 data | awk 'END {print $4}')
 bytes=$(db "$src" <<< 'SELECT pg_database_size(current_database());')
 ((space > 3*bytes+268435456)) || die "Insufficient free space for restore and backup"
-db_image=termindiego25/termincount:postgres-19.0-2.0.0
-app_image=termindiego25/termincount:2.0.0
+db_image=termindiego25/termincount:postgres-19.0-2.0.1
+app_image=termindiego25/termincount:2.0.1
 case "${1:-}" in
   '') docker pull "$db_image"; docker pull "$app_image" ;;
   --local-images) docker image inspect "$db_image" "$app_image" >/dev/null ;;

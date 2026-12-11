@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: '26.14.0'
+          node-version: '26.15.0'
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.4.5
@@ -69,10 +69,15 @@ jobs:
           for key in database username password; do echo termincount > "secrets/credentials/db_${key}.txt"; done
           cp "$gitroot/postgresql.env.example" postgresql.env
           cp "$gitroot/termincount.env.example" termincount.env
-          sed -e 's/19.0-2.0.0/18.7-1.6.3/' -e 's/${TERMINCOUNT_VERSION:-2.0.0}/1.6.3/' -e 's/uid=999,gid=999/uid=70,gid=70/' "$gitroot/deploy/compose.traefik.yaml" > docker-compose.yaml
+          sed -e 's/19.0-2.0.1/18.7-1.6.3/' -e 's/${TERMINCOUNT_VERSION:-2.0.1}/1.6.3/' -e 's/uid=999,gid=999/uid=70,gid=70/' "$gitroot/deploy/compose.traefik.yaml" > docker-compose.yaml
           docker network create termincount_net
           trap 'docker compose down; docker network rm termincount_net' EXIT
-          docker tag termincount:ci termindiego25/termincount:2.0.0
-          docker tag termincount-postgres:ci termindiego25/termincount:postgres-19.0-2.0.0
+          docker tag termincount:ci termindiego25/termincount:2.0.1
+          docker tag termincount-postgres:ci termindiego25/termincount:postgres-19.0-2.0.1
           docker compose up -d --wait --wait-timeout 120
+          docker exec termincount_db psql -v ON_ERROR_STOP=1 -U termincount -d postgres -c 'CREATE TABLE migration_guard_fixture (id integer)'
+          if bash "$gitroot/deploy/migrate-pg19.sh" --local-images > refusal.log 2>&1; then exit 1; fi
+          grep -F 'Auxiliary postgres database contains user objects' refusal.log
+          test "$(docker inspect -f '{{.State.Health.Status}}' termincount_app)" = healthy
+          docker exec termincount_db psql -v ON_ERROR_STOP=1 -U termincount -d postgres -c 'DROP TABLE migration_guard_fixture'
           bash "$gitroot/deploy/migrate-pg19.sh" --local-images

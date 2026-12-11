@@ -1,6 +1,6 @@
 # Contributing
 
-Use Node.js 26.14.0 or newer and Bun 1.4.5. Install with `bun install --frozen-lockfile --ignore-scripts`; keep bun.lock in every dependency change. Type checking uses TypeScript 7 through the official @typescript/native alias and svelte-check --tsgo integration. TypeScript 6.0.3 remains only for upstream JavaScript API compatibility. Do not remove that bridge or bypass peer checks with force/legacy-peer-deps. See [Dependency review](docs/DEPENDENCIES.md).
+Use Node.js 26.15.0 or newer and Bun 1.4.5. Install with `bun install --frozen-lockfile --ignore-scripts`; keep bun.lock in every dependency change. Type checking uses TypeScript 7 through the official @typescript/native alias and svelte-check --tsgo integration. TypeScript 6.0.3 remains only for upstream JavaScript API compatibility. Do not remove that bridge or bypass peer checks with force/legacy-peer-deps. See [Dependency review](docs/DEPENDENCIES.md).
 
 Copy the environment and secret examples as described in the README. Use a dedicated development/test database, never a production database. The integration tests create polls, expire test records, and terminate TerminCount's realtime database connections to exercise recovery.
 
