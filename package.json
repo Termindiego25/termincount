@@ -1,13 +1,13 @@
 {
   "name": "termincount",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": true,
   "description": "Shareable live vote counter web app built with SvelteKit and PostgreSQL.",
   "author": "Termindiego25",
   "license": "GPL-3.0",
   "packageManager": "bun@1.4.5",
   "engines": {
-    "node": ">=26.14.0"
+    "node": ">=26.15.0"
   },
   "homepage": "https://termincount.diegosr.es",
   "repository": {
@@ -37,17 +37,17 @@
     "undici": "8.14.1"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.0",
     "@sveltejs/adapter-node": "6.0.7",
-    "@sveltejs/kit": "3.5.1",
+    "@sveltejs/kit": "3.5.2",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@types/pg": "8.23.1",
     "@types/qrcode": "1.5.6",
     "@typescript/native": "npm:typescript@7.0.2",
     "svelte": "5.60.2",
     "svelte-check": "4.7.9",
     "typescript": "6.0.3",
-    "vite": "8.4.1"
+    "vite": "8.4.2"
   }
 }

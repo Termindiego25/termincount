@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1 - 2026-12-11
+
+- Update Node to 26.15.0, Undici to 8.14.1, and refresh the SvelteKit, Vite and Playwright toolchain.
+- Rebuild PostgreSQL 19.0 with the Debian glibc security update. Refuse migration when the auxiliary postgres database contains user objects outside the application dump.
+
 ## 2.0.0 - 2026-12-03
 
 - Remove the npm/node-gyp build repair bundle and its vulnerable tar dependency. Freeze installs with Bun 1.4.5; retain Node as the runtime and upgrade it to 26.14.0.
