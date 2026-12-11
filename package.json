@@ -34,12 +34,12 @@
     "bootstrap": "5.3.9",
     "pg": "8.23.1",
     "qrcode": "1.5.4",
-    "undici": "8.14.0"
+    "undici": "8.14.1"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",
-    "@sveltejs/adapter-node": "6.0.6",
-    "@sveltejs/kit": "3.4.1",
+    "@sveltejs/adapter-node": "6.0.7",
+    "@sveltejs/kit": "3.5.1",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@types/node": "26.6.11",
     "@types/pg": "8.23.1",
