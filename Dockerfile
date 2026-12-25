@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 FROM --platform=$BUILDPLATFORM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS installer
-FROM --platform=$BUILDPLATFORM node:26.15.0-alpine3.25 AS base
+FROM --platform=$BUILDPLATFORM node:26.15.1-alpine3.25 AS base
 WORKDIR /app
 COPY --from=installer /usr/local/bin/bun /usr/local/bin/bun
 RUN apk upgrade --no-cache && apk add --no-cache 'musl>=1.2.6-r7' \
@@ -25,7 +25,7 @@ ENV NODE_ENV=production
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile --production --ignore-scripts
 
-FROM node:26.15.0-alpine3.25 AS runtime-base
+FROM node:26.15.1-alpine3.25 AS runtime-base
 RUN apk upgrade --no-cache && apk add --no-cache 'musl>=1.2.6-r7'
 
 FROM scratch AS runtime
