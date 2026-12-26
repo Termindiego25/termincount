@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import QRCode from 'qrcode';
 	import AppShell from '#lib/AppShell.svelte';
 	import { translate, type Language } from '#lib/i18n.js';
@@ -8,32 +8,33 @@
 	import { createMutationQueue } from '#lib/mutations.js';
 	import type { PageData } from './$types';
 
-	export let data: PageData;
+	let { data }: { data: PageData } = $props();
 
-	let currentLang: Language = data.poll.language;
-	let poll: PollResult = data.poll;
-	let canManage = data.canManage;
-	let shareUrl = data.shareUrl;
-	let qrDataUrl = '';
-	let copyState: 'idle' | 'copied' | 'selected' | 'failed' = 'idle';
-	let liveState: 'connecting' | 'connected' | 'disconnected' = 'connecting';
-	let actionError = '';
-	let flashIndex: number | null = null;
+	let currentLang: Language = $state(untrack(() => data.poll.language));
+	let poll: PollResult = $state.raw(untrack(() => data.poll));
+	let canManage = $state(untrack(() => data.canManage));
+	let shareUrl = $derived(data.shareUrl);
+	let qrDataUrl = $state('');
+	let copyState: 'idle' | 'copied' | 'selected' | 'failed' = $state('idle');
+	let liveState: 'connecting' | 'connected' | 'disconnected' = $state('connecting');
+	let actionError = $state('');
+	let flashIndex: number | null = $state(null);
 	let flashTimer: number | undefined;
-	let now = Date.now();
-	let expiredFromServer = false;
+	let now = $state(Date.now());
+	let expiredFromServer = $state(false);
 	let clockTimer: number | undefined;
-	let shareInput: HTMLInputElement | undefined;
+	let shareInput = $state<HTMLInputElement>();
 	let actionQueue: ReturnType<typeof createMutationQueue> | undefined;
-	let confirmingAction = false;
+	let confirmingAction = $state(false);
 
-	$: pageTitle = `${poll.title} - TerminCount`;
-	$: totalVotes = totalVotesFor(poll);
-	$: expired = expiredFromServer || isPollExpired(poll, now);
-	$: expiresLabel = new Intl.DateTimeFormat(currentLang, {
+	let pageTitle = $derived(`${poll.title} - TerminCount`);
+	let totalVotes = $derived(totalVotesFor(poll));
+	let results = $derived(poll.options.map(option => ({ option, pct: percentage(option.votes, totalVotes) })));
+	let expired = $derived(expiredFromServer || isPollExpired(poll, now));
+	let expiresLabel = $derived(new Intl.DateTimeFormat(currentLang, {
 		dateStyle: 'medium',
 		timeStyle: 'short'
-	}).format(new Date(poll.expiresAt));
+	}).format(new Date(poll.expiresAt)));
 
 	function t(lang: Language, key: string, params?: Record<string, string | number>): string {
 		return translate(lang, key, params);
@@ -292,7 +293,7 @@
 								{t(currentLang, 'btn.copy')}
 							{/if}
 						</button>
-						<span class="copy-feedback form-text" class:text-danger={copyState === 'failed'} aria-live="polite">
+						<span class={['copy-feedback form-text', { 'text-danger': copyState === 'failed' }]} aria-live="polite">
 							{#if copyState === 'failed'}
 								{t(currentLang, 'share.copy.error')}
 							{:else if copyState === 'copied'}
@@ -311,7 +312,7 @@
 	{/if}
 
 	<div class="poll-status-row mb-3">
-		<span class="status-pill" class:readonly={!canManage} class:expired>
+		<span class={['status-pill', { readonly: !canManage, expired }]}>
 			{#if expired}
 				{t(currentLang, 'poll.expired')}
 			{:else if canManage}
@@ -346,14 +347,12 @@
 				<span id="votos-emitidos" class="badge text-bg-info">{totalVotes}</span>
 			</h3>
 			<ul id="option-container" class="list-unstyled" aria-live="polite" role="list">
-				{#each poll.options as option, index}
-					{@const pct = percentage(option.votes, totalVotes)}
+				{#each results as { option, pct }, index}
 					<li class="mb-3">
 						{#if canManage && !expired}
 							<button
 								type="button"
-								class="vote-option p-3 rounded border bg-white position-relative w-100 text-start"
-								class:flash={flashIndex === index}
+								class={['vote-option p-3 rounded border bg-white position-relative w-100 text-start', { flash: flashIndex === index }]}
 								data-index={index}
 								aria-keyshortcuts={String(index + 1)}
 								disabled={confirmingAction}
@@ -379,8 +378,7 @@
 							</button>
 						{:else}
 							<div
-								class="vote-option readonly p-3 rounded border bg-white position-relative w-100 text-start"
-								class:flash={flashIndex === index}
+								class={['vote-option readonly p-3 rounded border bg-white position-relative w-100 text-start', { flash: flashIndex === index }]}
 								data-index={index}
 							>
 								<span class="option-heading h6 mb-2 d-flex align-items-center gap-2 flex-wrap">

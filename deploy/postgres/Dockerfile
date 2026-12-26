@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+FROM postgres:19.0-trixie@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
 
 RUN apt-get update && apt-get -y upgrade && rm -rf /var/lib/apt/lists/* \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libc6)" ge '2.41-12+deb13u6' \
@@ -23,7 +23,7 @@ COPY --chmod=755 deploy/postgres/entrypoint.sh /usr/local/bin/termincount-postgr
 ENTRYPOINT ["/usr/local/bin/termincount-postgres-entrypoint"]
 CMD ["postgres"]
 
-ARG VERSION=2.0.1
+ARG VERSION=2.0.2
 ARG VCS_REF=unknown
 ARG BUILD_DATE=unknown
 LABEL org.opencontainers.image.title="TerminCount PostgreSQL" \

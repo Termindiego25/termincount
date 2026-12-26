@@ -110,7 +110,7 @@ check((await readFile(fromRoot('tools', 'server.mjs'), 'utf8')).includes("import
 check(dockerfile.includes('"--import", "./tools/fetch-runtime.mjs"'), 'The container health check should also use patched web APIs.');
 check(/org\.opencontainers\.image\.version="\$\{VERSION\}"/.test(dockerfile), 'Dockerfile should expose OCI version metadata.');
 check(/org\.opencontainers\.image\.authors=/.test(dockerfile), 'Dockerfile should expose OCI author metadata.');
-check(/@typescript\/native/.test(JSON.stringify(packageJson.devDependencies)) && /--tsgo/.test(packageJson.scripts.check), 'TypeScript 7 should be the active checker with its compatibility alias.');
+check(Boolean(packageJson.devDependencies['@sveltejs/ts-content-mapper']) && /^7\./.test(packageJson.devDependencies.typescript), 'TypeScript 7 should check Svelte components directly.');
 check(databaseEnv.POSTGRES_PASSWORD_FILE === '/run/secrets/db_password', 'PostgreSQL env file should use the password secret.');
 check(appEnv.DB_PASSWORD_FILE === '/run/secrets/db_password', 'App env file should use the password secret.');
 for (const deployment of [compose, traefikCompose]) {

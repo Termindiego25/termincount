@@ -10,8 +10,11 @@
 	} from '#lib/i18n.js';
 	import type { ResolvedTheme, ThemeMode } from '#lib/voting.js';
 
-	export let currentLang: Language = 'es';
-	export let onHome: (() => void) | undefined = undefined;
+	let { currentLang = $bindable('es'), onHome, children }: {
+		currentLang?: Language;
+		onHome?: () => void;
+		children: import('svelte').Snippet;
+	} = $props();
 	const earlyLanguage = readEarlyLanguage();
 
 	const languageStorageKey = 'termincount.lang';
@@ -21,18 +24,18 @@
 	const copyrightYearRange =
 		currentYear > copyrightStartYear ? `${copyrightStartYear}-${currentYear}` : String(copyrightStartYear);
 
-	let mobileMenuOpen = false;
-	let themeMenuOpen = false;
+	let mobileMenuOpen = $state(false);
+	let themeMenuOpen = $state(false);
 	let themeTrigger: HTMLButtonElement | undefined;
 	let themePanel: HTMLDivElement | undefined;
 	let mobileTrigger: HTMLButtonElement | undefined;
-	let themeMode: ThemeMode = 'auto';
-	let resolvedTheme: ResolvedTheme = 'light';
+	let themeMode: ThemeMode = $state('auto');
+	let resolvedTheme: ResolvedTheme = $state('light');
 	let prefersDark: MediaQueryList | null = null;
 
-	$: if (browser) {
+	$effect(() => {
 		document.documentElement.lang = currentLang;
-	}
+	});
 
 	function t(lang: Language, key: string, params?: Record<string, string | number>): string {
 		return translate(lang, key, params);
@@ -211,15 +214,14 @@
 
 				<button
 					id="nav-backdrop"
-					class="nav-backdrop"
-					class:open={mobileMenuOpen}
+					class={['nav-backdrop', { open: mobileMenuOpen }]}
 					hidden={!mobileMenuOpen}
 					type="button"
 					aria-label={t(currentLang, 'nav.menu.close')}
 					onclick={closeMobileMenu}
 				></button>
 
-				<div id="primary-nav" class="nav-links" class:open={mobileMenuOpen}>
+				<div id="primary-nav" class={['nav-links', { open: mobileMenuOpen }]}>
 					<a
 						href="https://github.com/termindiego25/termincount"
 						target="_blank"
@@ -274,8 +276,7 @@
 
 							<div bind:this={themePanel} id="theme-menu-panel" class="theme-menu-panel" role="menu" tabindex="-1" aria-label={t(currentLang, 'theme.menu')} hidden={!themeMenuOpen} onkeydown={handleThemeKeys}>
 								<button
-									class="theme-option"
-									class:active={themeMode === 'auto'}
+									class={['theme-option', { active: themeMode === 'auto' }]}
 									type="button"
 									role="menuitemradio"
 									data-theme-choice="auto"
@@ -289,8 +290,7 @@
 								</button>
 
 								<button
-									class="theme-option"
-									class:active={themeMode === 'light'}
+									class={['theme-option', { active: themeMode === 'light' }]}
 									type="button"
 									role="menuitemradio"
 									data-theme-choice="light"
@@ -304,8 +304,7 @@
 								</button>
 
 								<button
-									class="theme-option"
-									class:active={themeMode === 'dark'}
+									class={['theme-option', { active: themeMode === 'dark' }]}
 									type="button"
 									role="menuitemradio"
 									data-theme-choice="dark"
@@ -324,7 +323,7 @@
 			</nav>
 		</header>
 
-		<slot />
+		{@render children()}
 	</div>
 
 	<footer class="text-center py-3 mt-auto small">

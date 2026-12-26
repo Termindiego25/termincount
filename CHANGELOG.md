@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.2
+
+- Update Node to 26.15.1, Bun to 1.5.0, SvelteKit to 3.7.0 and the PostgreSQL 19.0 Debian base digest.
+- Move components to Svelte runes and native TypeScript 7.1 checking. Remove the TypeScript 6 bridge and legacy virtual-file cleanup.
+- Existing TerminCount PostgreSQL 19.0 deployments can update both image tags in place without repeating the major migration.
+
 ## 2.0.1 - 2026-12-11
 
 - Update Node to 26.15.0, Undici to 8.14.1, and refresh the SvelteKit, Vite and Playwright toolchain.
