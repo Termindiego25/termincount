@@ -66,8 +66,8 @@ locale=$(db "$src" <<< "SELECT datcollate FROM pg_database WHERE datname=current
 space=$(df -PB1 data | awk 'END {print $4}')
 bytes=$(db "$src" <<< 'SELECT pg_database_size(current_database());')
 ((space > 3*bytes+268435456)) || die "Insufficient free space for restore and backup"
-db_image=termindiego25/termincount:postgres-19.0-2.0.1
-app_image=termindiego25/termincount:2.0.1
+db_image=termindiego25/termincount:postgres-19.0-2.0.2
+app_image=termindiego25/termincount:2.0.2
 case "${1:-}" in
   '') docker pull "$db_image"; docker pull "$app_image" ;;
   --local-images) docker image inspect "$db_image" "$app_image" >/dev/null ;;

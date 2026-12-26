@@ -5,16 +5,16 @@
 	import { translate, type Language } from '#lib/i18n.js';
 	import { MAX_OPTIONS } from '#lib/voting.js';
 
-	let currentLang: Language = 'es';
-	let title = '';
-	let optionInputs = [''];
-	let isCreating = false;
-	let createError = '';
-	let hydrated = false;
+	let currentLang: Language = $state('es');
+	let title = $state('');
+	let optionInputs = $state(['']);
+	let isCreating = $state(false);
+	let createError = $state('');
+	let hydrated = $state(false);
 
 	onMount(() => { hydrated = true; });
 
-	$: pageTitle = t(currentLang, 'app.title');
+	let pageTitle = $derived(t(currentLang, 'app.title'));
 
 	function t(lang: Language, key: string, params?: Record<string, string | number>): string {
 		return translate(lang, key, params);
